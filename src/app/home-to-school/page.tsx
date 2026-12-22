@@ -10,7 +10,7 @@ import type { Faq } from "@/lib/site-config";
 export const metadata = buildMetadata({
   title: "Home to School Coach Service | Slough, Burnham, Langley",
   description:
-    "Daily home-to-school coach transport for Pioneer Secondary Academy and Herschel Grammar School in Slough. DBS-checked drivers, QR-code boarding and ShuttleID live tracking.",
+    "Daily home-to-school coach transport for Pioneer Secondary Academy and Herschel Grammar School in Slough. DBS-checked drivers, QR-code boarding and Trackaroo live tracking.",
   path: "/home-to-school",
   titleAbsolute: true,
 });
@@ -34,7 +34,7 @@ const schoolFaqs: Faq[] = [
   {
     question: "How can I track the bus and see if my child is on board?",
     answer:
-      "Sign in at passenger.shuttleid.uk, open Notifications, and enable email boarding notifications — you'll be alerted when your child scans on.",
+      "Sign in at Trackaroo App, open Notifications, and enable email boarding notifications — you'll be alerted when your child scans on.",
   },
   {
     question: "My child forgot their QR code — can they scan on with a friend's code?",
@@ -49,10 +49,6 @@ const schoolFaqs: Faq[] = [
     question: "I pulled up and the bus had left — why?",
     answer:
       "Buses leave on time whenever possible and never early. Please be at your stop at least 3 minutes before the scheduled time.",
-  },
-  {
-    question: "How do I change my direct debit bank details?",
-    answer: "Contact GoCardless directly on 020 7183 8674 to update your bank details.",
   },
   {
     question: "Why is a pass so important if the driver knows my child?",
@@ -83,7 +79,7 @@ export default async function HomeToSchoolPage() {
       <PageHero
         eyebrow="Safety first, every day"
         title="Home to School Transport"
-        intro="Safe, tracked daily coach travel with DBS-checked drivers, QR-code boarding and live tracking via ShuttleID. Select your school below to buy passes and manage tickets."
+        intro="Safe, tracked daily coach travel with DBS-checked drivers, QR-code boarding and live tracking via Trackaroo. Select your school below to buy passes and manage tickets."
         crumbs={[{ label: "Home", href: "/" }, { label: "Home to School" }]}
         image={settings.homeToSchoolImage}
         imageAlt={settings.homeToSchoolImageAlt}
@@ -166,6 +162,12 @@ export default async function HomeToSchoolPage() {
             </li>
           ))}
         </ul>
+        <a
+          href="/home-to-school-terms-and-conditions.pdf"
+          className="mt-6 inline-block font-semibold text-accent underline underline-offset-4"
+        >
+          Home to School Terms and Conditions (PDF)
+        </a>
       </section>
     </article>
   );

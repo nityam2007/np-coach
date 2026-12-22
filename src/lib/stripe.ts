@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import crypto from "node:crypto";
-import { getScheduledServices, getStops, getSettings } from "@/lib/directus";
+import { getScheduledServices, getServiceHolidays, getStops, getSettings } from "@/lib/directus";
 import { directusAtomicUpdate, directusClaimEmailDelivery, directusCommitPaidBookingInventory, directusFinishEmailDelivery, directusReconcilePaidBookingInventory, directusServerRead, directusServerWrite, type AtomicInventoryRun } from "@/lib/directus-server";
 import {
   sendBookingConfirmation,
@@ -85,15 +85,22 @@ export async function priceBooking(
   if (tripType !== "single" && tripType !== "return") return null;
   if (!fromCode || !toCode || fromCode === toCode) return null;
 
-  const [stops, services, { pricing }] = await Promise.all([getStops(), getScheduledServices(), getSettings()]);
+  const [stops, services, { pricing }, holidays] = await Promise.all([
+    getStops(),
+    getScheduledServices(),
+    getSettings(),
+    getServiceHolidays(),
+  ]);
   const from = stops.find((s) => s.code === fromCode);
   const to = stops.find((s) => s.code === toCode);
   if (!from || !to) return null;
 
-  const outward = findJourneyByCode(services, outwardServiceCode, fromCode, toCode, travelDate);
+  // Authoritative day-off check: a closed date yields no journey, so no price and no sale.
+  const closedDates = holidays.map((holiday) => holiday.date);
+  const outward = findJourneyByCode(services, outwardServiceCode, fromCode, toCode, travelDate, new Date(), closedDates);
   if (!outward) return null;
   const inbound = tripType === "return" && returnDate && returnServiceCode
-    ? findJourneyByCode(services, returnServiceCode, toCode, fromCode, returnDate)
+    ? findJourneyByCode(services, returnServiceCode, toCode, fromCode, returnDate, new Date(), closedDates)
     : null;
   if (tripType === "return" && !inbound) return null;
 

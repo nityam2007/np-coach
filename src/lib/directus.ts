@@ -17,6 +17,7 @@ import {
   type EmailTemplates,
   type Stop,
   type ScheduledService,
+  type ServiceHoliday,
   type SchoolTransport,
   type SchoolRoute,
   type HomepageContent,
@@ -631,6 +632,31 @@ export async function getScheduledServices(routeSlug?: string): Promise<Schedule
       : siteConfig.scheduledServices;
   }
   return rows.map(toScheduledService);
+}
+
+// ---- service holidays (days off) ----
+interface ServiceHolidayRow {
+  date: string;
+  title: string;
+  note: string | null;
+  /** Requested because the published-content hook drops anonymous rows without it. */
+  status: string;
+}
+
+/**
+ * Dates the Daily Express does not run, newest first. Past dates are dropped so the
+ * list stays small; an unreachable CMS falls back to the bundled (empty) seed rather
+ * than silently opening a closed day — callers that sell seats re-check server-side.
+ */
+export async function getServiceHolidays(): Promise<ServiceHoliday[]> {
+  const rows = await fetchData<ServiceHolidayRow[]>(
+    "/items/service_holidays?filter[status][_eq]=published&fields=date,title,note,status&sort=date&limit=-1",
+    "service_holidays",
+  );
+  if (rows === undefined) return siteConfig.serviceHolidays;
+  return rows
+    .filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date ?? ""))
+    .map((row) => ({ date: row.date, title: row.title ?? "", note: row.note ?? "" }));
 }
 
 /** Stops which occur on at least one online service; driver-only Leicester stays excluded. */

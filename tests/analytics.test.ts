@@ -14,7 +14,7 @@ test("Google tag commands use the Arguments queue format, including consent with
   Object.defineProperty(globalThis, "window", { value: browser, configurable: true });
   try {
     gtag("consent", "default", { analytics_storage: "denied" });
-    gtag("config", "G-3GXSRDBP55", { send_page_view: false });
+    gtag("config", "G-G8L3HK0KT9", { send_page_view: false });
     gtag("event", "page_view", { page_path: "/" });
     gtag("consent", "update", { analytics_storage: "denied" });
     assert.equal(browser.dataLayer.length, 4);
@@ -22,7 +22,7 @@ test("Google tag commands use the Arguments queue format, including consent with
       assert.equal(Array.isArray(command), false);
       assert.equal(Object.prototype.toString.call(command), "[object Arguments]");
     }
-    assert.deepEqual(Array.from(browser.dataLayer[1]), ["config", "G-3GXSRDBP55", { send_page_view: false }]);
+    assert.deepEqual(Array.from(browser.dataLayer[1]), ["config", "G-G8L3HK0KT9", { send_page_view: false }]);
     assert.deepEqual(Array.from(browser.dataLayer[3]), ["consent", "update", { analytics_storage: "denied" }]);
   } finally {
     if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
@@ -50,7 +50,7 @@ test("cookieless startup, acceptance, rejection and re-acceptance apply before t
     Object.defineProperty(globalThis, key, { value, configurable: true });
   }
   try {
-    const id = "G-3GXSRDBP55";
+    const id = "G-G8L3HK0KT9";
     // A returning rejected visitor must not initialize or queue the tag.
     assert.equal(applyAnalyticsChoice(id, "/", "rejected"), false);
     assert.equal(browser[`ga-disable-${id}`], true);
@@ -92,7 +92,7 @@ test("cookieless startup, acceptance, rejection and re-acceptance apply before t
 });
 
 test("analytics accepts only GA4 measurement ids", () => {
-  assert.equal(isGoogleAnalyticsId("G-3GXSRDBP55"), true);
+  assert.equal(isGoogleAnalyticsId("G-G8L3HK0KT9"), true);
   assert.equal(isGoogleAnalyticsId("UA-123"), false);
   assert.equal(isGoogleAnalyticsId(undefined), false);
 });

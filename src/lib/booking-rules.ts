@@ -1,4 +1,4 @@
-import type { CoachRoute, ScheduledService, ScheduledServiceFare } from "@/lib/site-config";
+import type { CoachRoute, ScheduledService, ScheduledServiceFare, ServiceHoliday } from "@/lib/site-config";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ADVANCE_DAYS = 180;
@@ -35,6 +35,12 @@ function departureMinutes(value: string): number | null {
 function operatesOn(route: CoachRoute, date: string): boolean {
   const day = new Date(`${date}T12:00:00Z`).getUTCDay();
   return !/friday\s+(?:to|–|-)\s+monday/i.test(route.days) || [0, 1, 5, 6].includes(day);
+}
+
+/** The CMS day-off, if the given date is closed. */
+export function findServiceHoliday(holidays: ServiceHoliday[], date: string): ServiceHoliday | null {
+  if (!DATE_RE.test(date)) return null;
+  return holidays.find((holiday) => holiday.date === date) ?? null;
 }
 
 export interface JourneyOption {
@@ -74,8 +80,11 @@ export function resolveJourneyOptions(
   toCode: string,
   date: string,
   now = new Date(),
+  closedDates: Iterable<string> = [],
 ): JourneyOption[] {
   if (!fromCode || !toCode || fromCode === toCode || !validSearchDate(date, now)) return [];
+  // A CMS day off closes every departure on that date, outward and return alike.
+  if (new Set(closedDates).has(date)) return [];
   const today = londonDate(now);
   const weekday = isoWeekday(date);
 
@@ -112,8 +121,9 @@ export function findJourneyByCode(
   toCode: string,
   date: string,
   now = new Date(),
+  closedDates: Iterable<string> = [],
 ): JourneyOption | null {
-  return resolveJourneyOptions(services, fromCode, toCode, date, now)
+  return resolveJourneyOptions(services, fromCode, toCode, date, now, closedDates)
     .find((option) => option.service.code === serviceCode) ?? null;
 }
 

@@ -259,6 +259,16 @@ export interface ScheduledService {
   notice: string;
 }
 
+/**
+ * A date when the Daily Express does not run. Editors add one row per closed day
+ * in Directus; booking, pricing and availability all fail closed on that date.
+ */
+export interface ServiceHoliday {
+  date: string;
+  title: string;
+  note: string;
+}
+
 export interface BlogPost {
   slug: string;
   title: string;
@@ -446,6 +456,7 @@ export interface SiteContent {
   serviceAreas: ServiceArea[];
   routes: CoachRoute[];
   scheduledServices: ScheduledService[];
+  serviceHolidays: ServiceHoliday[];
   stops: Stop[];
   blogPosts: BlogPost[];
 }

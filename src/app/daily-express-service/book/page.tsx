@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BookingForm, type BookingStopOption } from "@/components/forms/BookingForm";
 import { PageHero } from "@/components/sections/PageHero";
 import { Icon } from "@/components/ui/Icon";
-import { getOnlineStops, getScheduledServices, getSettings, selectPageHeroFallback } from "@/lib/directus";
+import { getOnlineStops, getScheduledServices, getServiceHolidays, getSettings, selectPageHeroFallback } from "@/lib/directus";
 
 export const metadata: Metadata = {
   title: "Book the Daily Express",
@@ -17,7 +17,12 @@ export default async function BookPage({
   searchParams: Promise<{ from?: string; to?: string; date?: string; returnDate?: string; pax?: string; trip?: string; cancelled?: string }>;
 }) {
   const { from, to, date, returnDate, pax, trip, cancelled } = await searchParams;
-  const [stops, services, settings] = await Promise.all([getOnlineStops(), getScheduledServices(), getSettings()]);
+  const [stops, services, settings, holidays] = await Promise.all([
+    getOnlineStops(),
+    getScheduledServices(),
+    getSettings(),
+    getServiceHolidays(),
+  ]);
   const options: BookingStopOption[] = stops.map((s) => ({ code: s.code, name: s.name, detail: s.detail }));
 
   const heroFallback = selectPageHeroFallback(settings, "/daily-express-service/book");
@@ -62,6 +67,7 @@ export default async function BookPage({
           defaultPassengers={pax ? Number(pax) || undefined : undefined}
           defaultTripType={trip === "return" ? "return" : undefined}
           defaultReturnDate={returnDate && /^\d{4}-\d{2}-\d{2}$/.test(returnDate) ? returnDate : undefined}
+          holidays={holidays}
           cancelled={cancelled === "1"}
           bookingsEnabled={process.env.NODE_ENV !== "production" || process.env.DAILY_EXPRESS_BOOKINGS_ENABLED === "true"}
         />

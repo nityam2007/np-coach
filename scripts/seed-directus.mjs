@@ -9,7 +9,7 @@ const BASE = process.env.DIRECTUS_URL ?? "http://localhost:8055";
 const EMAIL = process.env.DIRECTUS_ADMIN_EMAIL ?? "admin@np-coaches.co.uk";
 const PASSWORD = process.env.DIRECTUS_ADMIN_PASSWORD ?? "change-me";
 const STATIC_TOKEN = process.env.DIRECTUS_ADMIN_TOKEN;
-const LEGAL_POLICY_REVISION = "google-analytics-2026-08-22-v1";
+const LEGAL_POLICY_REVISION = "google-analytics-2026-12-22-v2";
 const SCHEDULED_SERVICES_REVISION = "wordpress-four-bus-data-2026-08-22-v1";
 
 const directus = createDirectusApi({ base: BASE, token: STATIC_TOKEN });
@@ -286,6 +286,14 @@ const SERVICE_RUNS_FIELDS = [
   { field: "booked_seats", type: "integer", meta: { interface: "input", readonly: true }, schema: { default_value: 0 } },
   { field: "status", type: "string", meta: { interface: "select-dropdown", options: { choices: [{ text: "Scheduled", value: "scheduled" }, { text: "Cancelled", value: "cancelled" }] } }, schema: { default_value: "scheduled" } },
   datetimeCreated,
+];
+
+const SERVICE_HOLIDAYS_FIELDS = [
+  pk("id"),
+  { field: "date", type: "date", meta: { interface: "datetime", required: true, note: "The day the Daily Express does not run. One row per closed date." }, schema: { is_unique: true } },
+  { field: "title", type: "string", meta: { interface: "input", required: true, note: "Shown to customers, e.g. \"Christmas Day\"." }, schema: {} },
+  { field: "note", type: "text", meta: { interface: "input-multiline", note: "Optional extra line shown under the notice." }, schema: {} },
+  publishedStatus,
 ];
 
 const BOOKINGS_FIELDS = [
@@ -574,6 +582,7 @@ async function run() {
   await ensureCollection("testimonials", { sort_field: "sort", icon: "format_quote", note: "Homepage testimonials" }, TESTIMONIALS_FIELDS);
   await ensureCollection("contact_submissions", { icon: "mail", note: "Contact form submissions (read in admin)" }, CONTACT_SUBMISSIONS_FIELDS);
   await ensureCollection("bookings", { icon: "confirmation_number", note: "Daily Express bookings (server-write only; Stripe)" }, BOOKINGS_FIELDS);
+  await ensureCollection("service_holidays", { icon: "event_busy", note: "Days off — no Daily Express seats are sold on these dates" }, SERVICE_HOLIDAYS_FIELDS);
   await ensureCollection("service_runs", { icon: "event_seat", note: "Paid Daily Express departure inventory (created at payment confirmation; operations may cancel/edit capacity)" }, SERVICE_RUNS_FIELDS);
   await ensureCollection("quote_requests", { icon: "request_quote", note: "Coach-hire quote requests (read in admin)" }, QUOTE_REQUESTS_FIELDS);
   await ensureCollection("pass_purchases", { icon: "luggage", note: "Lost Property pass purchases (server-write only; Stripe)" }, PASS_PURCHASES_FIELDS);
@@ -735,6 +744,7 @@ async function run() {
   await ensurePublicRead("stops");
   await ensurePublicRead("school_routes");
   await ensurePublicRead("scheduled_services");
+  await ensurePublicRead("service_holidays");
   await ensurePublicRead("blog_posts");
   await ensurePublicRead("testimonials");
   await ensureUniqueField("email_logs", "idempotency_key");

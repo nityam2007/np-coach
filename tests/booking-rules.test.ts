@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { findJourney, findJourneyByCode, resolveJourneyOptions } from "../src/lib/booking-rules.ts";
+import { findJourney, findJourneyByCode, findServiceHoliday, resolveJourneyOptions } from "../src/lib/booking-rules.ts";
 import type { CoachRoute, ScheduledService, SchoolTransport } from "../src/lib/site-config.ts";
 
 const daily: CoachRoute = {
@@ -164,4 +164,28 @@ test("school ticket links use the approved CMS seed values without tracking acti
   assert.equal(herschel?.spacesAvailable, true);
   assert.equal(herschel?.waitlistUrl, "");
   assert.equal("trackingUrl" in schools, false);
+});
+
+test("a CMS day off closes every departure on that date", () => {
+  const closed = [journeyDate];
+  const open = resolveJourneyOptions(services, "southall", "wolverhampton", journeyDate, now);
+  assert.ok(open.length > 0);
+
+  assert.deepEqual(resolveJourneyOptions(services, "southall", "wolverhampton", journeyDate, now, closed), []);
+  assert.deepEqual(resolveJourneyOptions(services, "wolverhampton", "southall", journeyDate, now, closed), []);
+  assert.equal(findJourneyByCode(services, open[0].service.code, "southall", "wolverhampton", journeyDate, now, closed), null);
+});
+
+test("a day off only closes its own date", () => {
+  const closed = ["2026-08-25"];
+  const options = resolveJourneyOptions(services, "southall", "wolverhampton", journeyDate, now, closed);
+  assert.ok(options.length > 0);
+});
+
+test("findServiceHoliday matches the exact date and rejects malformed input", () => {
+  const holidays = [{ date: "2026-12-25", title: "Christmas Day", note: "" }];
+  assert.equal(findServiceHoliday(holidays, "2026-12-25")?.title, "Christmas Day");
+  assert.equal(findServiceHoliday(holidays, "2026-12-26"), null);
+  assert.equal(findServiceHoliday(holidays, ""), null);
+  assert.equal(findServiceHoliday(holidays, "25/12/2026"), null);
 });

@@ -7,6 +7,7 @@ const PUBLISHABLE_COLLECTIONS = new Set([
   "routes",
   "stops",
   "scheduled_services",
+  "service_holidays",
   "school_routes",
   "blog_posts",
   "testimonials",

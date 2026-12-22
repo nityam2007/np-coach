@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getScheduledServices } from "@/lib/directus";
+import { findServiceHoliday } from "@/lib/booking-rules";
+import { getScheduledServices, getServiceHolidays } from "@/lib/directus";
 import { directusInventoryReady, directusServerRead } from "@/lib/directus-server";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid service date" }, { status: 400 });
   }
 
-  const [allServices, rows, inventoryReady] = await Promise.all([
+  const [allServices, rows, inventoryReady, holidays] = await Promise.all([
     getScheduledServices(),
     directusServerRead<ServiceRunRow[]>(
       "/items/service_runs?fields=service_code,capacity,booked_seats,status"
@@ -30,8 +31,25 @@ export async function GET(request: NextRequest) {
         + "&limit=100",
     ),
     directusInventoryReady(),
+    getServiceHolidays(),
   ]);
+  const holiday = findServiceHoliday(holidays, date);
   const services = allServices.filter((service) => service.salesMode === "online");
+
+  // A CMS day off closes the whole date: report zero seats on every departure.
+  if (holiday) {
+    return NextResponse.json(
+      {
+        date,
+        inventoryReady: true,
+        holiday: { date: holiday.date, title: holiday.title, note: holiday.note },
+        availability: Object.fromEntries(
+          services.map((service) => [service.code, { remaining: 0, capacity: service.capacity }]),
+        ),
+      },
+      { headers: { "Cache-Control": "private, no-store, max-age=0" } },
+    );
+  }
   const canReserve = inventoryReady && rows !== null;
   const runs = new Map((rows ?? []).map((row) => [row.service_code, row]));
 
@@ -63,7 +81,7 @@ export async function GET(request: NextRequest) {
   }));
 
   return NextResponse.json(
-    { date, inventoryReady: canReserve, availability },
+    { date, inventoryReady: canReserve, holiday: null, availability },
     { headers: { "Cache-Control": "private, no-store, max-age=0" } },
   );
 }

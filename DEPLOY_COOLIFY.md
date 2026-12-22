@@ -52,7 +52,7 @@ Open **Environment Variables → Developer view** and paste `.env.coolify.exampl
 ```env
 NEXT_PUBLIC_SITE_URL=https://np-coaches.co.uk
 NEXT_PUBLIC_DIRECTUS_URL=https://cms.np-coaches.co.uk
-NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=G-3GXSRDBP55
+NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=G-G8L3HK0KT9
 NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=PEWp9KTyvJeyPa_1TpAQO3fdLzljRv8RnNggD-h8gsg
 DIRECTUS_ADMIN_EMAIL=admin@np-coaches.co.uk
 DIRECTUS_ADMIN_PASSWORD=<long unique password>

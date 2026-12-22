@@ -84,7 +84,7 @@ Only `NEXT_PUBLIC_*` variables should be enabled as build variables. Treat every
 - On a paid/committed Checkout refresh, the success page must render the ticket immediately from the session-bound Directus record; it must not remain on “confirming” merely because a secondary Stripe API read is slow or unavailable.
 - Force one SMTP failure and confirm Email Logs shows `failed` with an attempt count and safe error code, then run maintenance and confirm the same logical row becomes `sent` without duplicating the paid order or inventory.
 - Cookie consent, security headers, sitemap, robots.txt, and llms.txt respond correctly.
-- GA4 makes no network request before explicit consent; accepting loads `G-3GXSRDBP55`, rejecting/withdrawing disables analytics and clears accessible first-party GA cookies.
+- GA4 makes no network request before explicit consent; accepting loads `G-G8L3HK0KT9`, rejecting/withdrawing disables analytics and clears accessible first-party GA cookies.
 - Search Console verification, apex canonicals, root sitemap URLs, and the CMS-backed LocalBusiness/service JSON-LD are present after the domain cutover.
 - MariaDB and Redis have no public Coolify domain or published host port.
 - Directus Studio renders the sign-in application (not an empty `Loading…` shell) on pinned 12.3.0; `/server/ping` alone is not sufficient evidence.

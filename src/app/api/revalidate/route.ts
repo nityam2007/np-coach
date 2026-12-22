@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 const allowedCollections = new Set([
   "settings", "services", "fleet", "pages", "tours", "service_areas", "routes", "stops",
-  "school_routes", "blog_posts", "testimonials",
+  "school_routes", "blog_posts", "testimonials", "service_holidays",
 ]);
 
 function authorised(request: Request): boolean {

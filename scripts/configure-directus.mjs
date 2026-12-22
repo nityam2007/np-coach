@@ -61,7 +61,17 @@ const COLLECTION_META = {
   routes: { group: "grp_daily_express", sort: 1, icon: "route", display_template: "{{from}} → {{to}}", note: "Daily Express route pages + their timetables." },
   scheduled_services: { group: "grp_daily_express", sort: 2, icon: "departure_board", display_template: "{{code}} · {{label}}", note: "Actual repeatable departures. Missing fare rows are not sold online; use Driver only for Leicester." },
   stops: { group: "grp_daily_express", sort: 3, icon: "pin_drop", display_template: "{{name}}", note: "The pickup/drop-off stops customers pick when booking. Don't change a stop's Code once live." },
-  school_routes: { group: "grp_daily_express", sort: 4, icon: "directions_bus", display_template: "{{code}} — {{name}}", note: "Home-to-school route timetables." },
+  service_holidays: {
+    group: "grp_daily_express",
+    sort: 4,
+    icon: "event_busy",
+    color: "#dc2626",
+    display_template: "{{date}} — {{title}}",
+    sort_field: "date",
+    translations: [{ language: "en-US", translation: "Days off", singular: "Day off", plural: "Days off" }],
+    note: "Days off. Add one row per closed date and the Daily Express sells no seats that day — the booking page shows your title and note instead of departures. Delete the row (or set it to Draft) to reopen the day.",
+  },
+  school_routes: { group: "grp_daily_express", sort: 5, icon: "directions_bus", display_template: "{{code}} — {{name}}", note: "Home-to-school route timetables." },
   // Bookings & payments
   bookings: {
     group: "grp_orders",
@@ -166,6 +176,11 @@ const FIELD_META = {
     { field: "staff_email_started_at", meta: { hidden: false, readonly: true, width: "half" } },
     { field: "staff_email_sent_at", meta: { hidden: false, readonly: true, width: "half" } },
     { field: "created_at", meta: { hidden: false, readonly: true, width: "half" } },
+  ],
+  service_holidays: [
+    { field: "date", meta: { width: "half", note: "The closed date. One row per day." } },
+    { field: "title", meta: { width: "half", note: "Shown to customers, e.g. \"Christmas Day\" or \"Depot maintenance\"." } },
+    { field: "note", meta: { width: "full", note: "Optional extra line shown under the notice on the booking page." } },
   ],
   service_runs: [
     { field: "run_key", meta: { hidden: false, readonly: true, note: "Unique internal route/date/departure key." } },

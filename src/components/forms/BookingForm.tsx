@@ -9,9 +9,10 @@ import { RouteStopSelect } from "@/components/forms/RouteStopSelect";
 import { useFormErrors } from "@/components/forms/useFormErrors";
 import { Button } from "@/components/ui/Button";
 import { inputCls } from "@/components/ui/field";
-import { resolveJourneyOptions, type JourneyOption } from "@/lib/booking-rules";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
+import { findServiceHoliday, resolveJourneyOptions, type JourneyOption } from "@/lib/booking-rules";
 import type { FormState } from "@/lib/forms";
-import type { ScheduledService } from "@/lib/site-config";
+import type { ScheduledService, ServiceHoliday } from "@/lib/site-config";
 
 export interface BookingStopOption {
   code: string;
@@ -175,6 +176,15 @@ function DepartureOptionCard({
   );
 }
 
+function HolidayNotice({ holiday }: { holiday: ServiceHoliday }) {
+  return (
+    <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-xs font-normal text-amber-900">
+      <strong className="font-semibold">{holiday.title || "Day off"}</strong> — the Daily Express does not run on this date.
+      {holiday.note ? " " + holiday.note : ""} Please pick another date.
+    </p>
+  );
+}
+
 export function BookingForm({
   stops,
   services,
@@ -186,6 +196,7 @@ export function BookingForm({
   defaultTripType,
   cancelled,
   bookingsEnabled,
+  holidays = [],
 }: {
   stops: BookingStopOption[];
   services: ScheduledService[];
@@ -197,6 +208,8 @@ export function BookingForm({
   defaultTripType?: "single" | "return";
   cancelled?: boolean;
   bookingsEnabled: boolean;
+  /** CMS days off — no seats are sold on these dates. */
+  holidays?: ServiceHoliday[];
 }) {
   const [state, action] = useActionState(startBooking, initial);
   const formRef = useFormErrors(state.errors);
@@ -260,10 +273,13 @@ export function BookingForm({
     return () => controller.abort();
   }, [onlineServiceCodes, returnDate, travelDate, tripType]);
 
-  const outwardOptions = travelDate ? resolveJourneyOptions(services, from, to, travelDate) : [];
+  const closedDates = holidays.map((holiday) => holiday.date);
+  const outwardHoliday = findServiceHoliday(holidays, travelDate);
+  const returnHoliday = tripType === "return" ? findServiceHoliday(holidays, returnDate) : null;
+  const outwardOptions = travelDate ? resolveJourneyOptions(services, from, to, travelDate, new Date(), closedDates) : [];
   const selectedOutward = outwardOptions.find((option) => option.service.code === outwardService) ?? outwardOptions[0];
   const returnOptions = tripType === "return" && returnDate
-    ? resolveJourneyOptions(services, to, from, returnDate)
+    ? resolveJourneyOptions(services, to, from, returnDate, new Date(), closedDates)
     : [];
   const selectedReturn = returnOptions.find((option) => option.service.code === returnService) ?? returnOptions[0];
   const unit = (selectedOutward?.fare.adult ?? 0) + (tripType === "return" ? selectedReturn?.fare.adult ?? 0 : 0);
@@ -300,7 +316,9 @@ export function BookingForm({
       && (!returnSnapshot.inventoryReady || returnAvailability == null)),
   );
   const available = Boolean(bookingsEnabled && hasRequiredServices && outwardHasSeats && returnHasSeats);
-  const unavailableLabel = !hasRequiredServices
+  const unavailableLabel = outwardHoliday || returnHoliday
+    ? "No service on that date"
+    : !hasRequiredServices
     ? "Journey unavailable"
     : !bookingsEnabled
       ? "Online booking paused"
@@ -366,34 +384,40 @@ export function BookingForm({
           Journey date
           <input name="date" type="date" min={today} max={maxDate} value={travelDate} onChange={(event) => setTravelDate(event.target.value)} required className={inputCls} />
           {state.errors?.date && <span className="mt-1 block text-xs font-normal text-red-600">{state.errors.date}</span>}
+          {outwardHoliday && <HolidayNotice holiday={outwardHoliday} />}
         </label>
         {tripType === "return" && (
           <label className="text-sm font-semibold text-navy">
             Return date
             <input name="returnDate" type="date" min={travelDate || today} max={maxDate} value={returnDate} onChange={(event) => setReturnDate(event.target.value)} required className={inputCls} />
             {state.errors?.returnDate && <span className="mt-1 block text-xs font-normal text-red-600">{state.errors.returnDate}</span>}
+            {returnHoliday && <HolidayNotice holiday={returnHoliday} />}
           </label>
         )}
-        <label className="text-sm font-semibold text-navy">
-          Passengers
-          <input
+        <div className="text-sm font-semibold text-navy">
+          <label htmlFor="booking-passengers">Passengers</label>
+          <QuantityStepper
+            id="booking-passengers"
             name="passengers"
-            type="number"
+            value={passengers}
+            onChange={setPassengers}
             min={1}
             max={50}
-            value={passengers}
-            onChange={(event) => setPassengers(Math.max(1, Number(event.target.value) || 1))}
-            required
-            className={inputCls}
+            ariaLabel="Number of passengers"
+            invalid={Boolean(state.errors?.passengers)}
           />
           {state.errors?.passengers && <span className="mt-1 block text-xs font-normal text-red-600">{state.errors.passengers}</span>}
-        </label>
+        </div>
       </div>
 
       <fieldset className="grid gap-3 rounded-2xl border border-greyblue/20 bg-tint-soft p-4 sm:p-5">
         <legend className="px-1 text-sm font-semibold text-navy">Departure bus</legend>
         {!travelDate ? (
           <p className="text-sm text-navy/70">Select your journey date to see departure times and fares.</p>
+        ) : outwardHoliday ? (
+          <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            No departures on {formatJourneyDate(travelDate).date} — {outwardHoliday.title || "we are closed"}. Choose another date.
+          </p>
         ) : outwardOptions.length && outwardFromStop && outwardToStop ? outwardOptions.map((option) => (
           <DepartureOptionCard
             key={option.service.code}
@@ -419,6 +443,10 @@ export function BookingForm({
           <legend className="px-1 text-sm font-semibold text-navy">Return bus</legend>
           {!returnDate ? (
             <p className="text-sm text-navy/70">Select your return date to see return times and fares.</p>
+          ) : returnHoliday ? (
+            <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              No return departures on {formatJourneyDate(returnDate).date} — {returnHoliday.title || "we are closed"}. Choose another date.
+            </p>
           ) : returnOptions.length && outwardFromStop && outwardToStop ? returnOptions.map((option) => (
             <DepartureOptionCard
               key={option.service.code}
